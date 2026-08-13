@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STM32 + FreeRTOS 嵌入式复习刷题</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1>⚡ STM32 + FreeRTOS 复习刷题</h1>
+    <div class="timer-box" id="timer-box">
+      <span class="timer-label">剩余时间</span>
+      <span class="timer-value" id="timer">30:00</span>
+      <button id="btn-pause" class="btn btn-pause hidden">暂停</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- ========== 视图一：模式选择 ========== -->
+  <section id="start-view" class="view">
+    <div class="intro-card">
+      <h2>选择刷题模式</h2>
+      <p class="intro-tip">
+        总题库共 <strong id="total-count">0</strong> 题（单选 / 判断 / 填空 / 程序找错），
+        随机组卷每次抽取 <strong>60 题</strong>，限时 <strong>30 分钟</strong>完成。
+        提交答案后 <strong>答错会立即显示原因解析</strong>。
+      </p>
+      <div class="mode-grid">
+        <button class="mode-card" data-mode="random">
+          <span class="mode-icon">🎲</span>
+          <span class="mode-name">随机组卷</span>
+          <span class="mode-desc">从总题库随机抽 60 题（含单选/判断/填空/程序题），每次不同</span>
+        </button>
+        <button class="mode-card" data-mode="category">
+          <span class="mode-icon">📚</span>
+          <span class="mode-name">分类刷题</span>
+          <span class="mode-desc">按知识点分类，专项突破薄弱环节</span>
+        </button>
+        <button class="mode-card" data-mode="wrong">
+          <span class="mode-icon">📝</span>
+          <span class="mode-name">错题重做</span>
+          <span class="mode-desc">只做历史错题，巩固易错点（<span id="wrong-count">0</span> 道）</span>
+        </button>
+      </div>
+
+      <div id="category-picker" class="hidden">
+        <h3>选择要刷的分类</h3>
+        <div id="category-list" class="category-list"></div>
+        <button id="btn-cancel-category" class="btn btn-ghost">返回</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 视图二：答题 ========== -->
+  <section id="quiz-view" class="view hidden">
+    <div class="progress-wrap">
+      <div class="progress-bar"><div id="progress-fill"></div></div>
+      <div class="progress-text" id="progress-text">0 / 0</div>
+    </div>
+
+    <div class="quiz-card">
+      <div class="quiz-meta">
+        <span class="tag tag-idx" id="q-index">第 1 题</span>
+        <span class="tag tag-cat" id="q-category">分类</span>
+        <span class="tag tag-type" id="q-type">题型</span>
+        <button id="btn-quit" class="btn btn-quit">退出</button>
+        <button id="btn-finish" class="btn btn-finish">交卷</button>
+      </div>
+
+      <div id="q-code" class="code-block hidden"></div>
+      <h2 class="q-text" id="q-text"></h2>
+
+      <div id="q-options" class="options"></div>
+      <div id="q-input" class="blank-input hidden">
+        <input type="text" id="blank-answer" placeholder="输入答案后回车或点击提交" autocomplete="off">
+      </div>
+
+      <div id="feedback" class="feedback hidden"></div>
+
+      <div class="quiz-actions">
+        <button id="btn-prev" class="btn btn-ghost">← 上一题</button>
+        <button id="btn-submit" class="btn btn-primary">提交答案</button>
+        <button id="btn-next" class="btn btn-primary hidden">下一题 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 视图三：成绩总结 ========== -->
+  <section id="result-view" class="view hidden">
+    <div class="result-card">
+      <h2>本次练习成绩</h2>
+      <div class="score-row">
+        <div class="score-ring" id="score-ring"><span id="score-num">0</span><small>%</small></div>
+        <div class="score-stats">
+          <div class="stat"><span class="stat-num" id="stat-total">0</span><span class="stat-label">总题数</span></div>
+          <div class="stat"><span class="stat-num good" id="stat-correct">0</span><span class="stat-label">答对</span></div>
+          <div class="stat"><span class="stat-num bad" id="stat-wrong">0</span><span class="stat-label">答错</span></div>
+          <div class="stat"><span class="stat-num" id="stat-time">0:00</span><span class="stat-label">用时</span></div>
+        </div>
+      </div>
+
+      <div class="cat-stats">
+        <h3>各分类正确率</h3>
+        <div id="cat-stat-list" class="cat-stat-list"></div>
+      </div>
+
+      <div class="wrong-list">
+        <h3>错题回顾（含解析）</h3>
+        <div id="wrong-list" class="wrong-items"></div>
+        <p id="wrong-empty" class="empty-tip hidden">🎉 全部答对，没有错题！</p>
+      </div>
+
+      <div class="result-actions">
+        <button id="btn-again" class="btn btn-primary">再刷一轮（随机组卷）</button>
+        <button id="btn-retry-wrong" class="btn btn-ghost">重做错题</button>
+        <button id="btn-home" class="btn btn-ghost">返回首页</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <p>本地刷题 · 数据保存在浏览器本地（错题本） · 关闭页面后错题记录不丢失</p>
+</footer>
+
+<script src="js/questions-c-lang.js"></script>
+<script src="js/questions-stm32-core.js"></script>
+<script src="js/questions-stm32-periph.js"></script>
+<script src="js/questions-stm32-com.js"></script>
+<script src="js/questions-stm32-misc.js"></script>
+<script src="js/questions-freertos.js"></script>
+<script src="js/questions.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
